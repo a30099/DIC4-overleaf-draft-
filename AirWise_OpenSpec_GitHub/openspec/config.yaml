@@ -1,0 +1,4 @@
+schema: spec-driven
+context: |
+  AirWise Team 15 AIoT project. Python, Streamlit, MCP, XGBoost, YAML rules and RAG.
+  Taiwan official AQI guidance is authoritative. No fabricated measurements or results.

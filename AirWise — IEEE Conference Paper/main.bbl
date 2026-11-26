@@ -1,0 +1,12 @@
+\begin{thebibliography}{10}
+\bibitem{hei} {Health Effects Institute}, State of Global Air 2025, 2025.
+\bibitem{gao} Gao, K. and others, Instructor-Worker Large Language Model System for Policy Recommendation: a Case Study on Air Quality Analysis of the January 2025 Los Angeles Wildfires, 2025, arXiv:2503.00566.
+\bibitem{pan} Pan, Y.-E. and Nipu, A. S., {LLM}-enhanced Air Quality Monitoring Interface via Model Context Protocol, 2025, ISAECT; arXiv:2511.03706.
+\bibitem{kow} Kow, P.-Y. and Kow, P.-E., Transformers for Air Quality: Enhancing PM2.5 Modelling with Deep Attention Mechanisms, 2026, EGU26-1459.
+\bibitem{chuang} Chuang, Y. and Lin, Y.-C., Spatiotemporal Prediction of PM2.5 in Taiwan Using iTransformer and Large-Scale Atmospheric Pressure Features, 2026, EGU26-6363.
+\bibitem{tainio} Tainio, M. and others, Can air pollution negate the health benefits of cycling and walking?, Preventive Medicine, 2016, doi:10.1016/j.ypmed.2016.02.002.
+\bibitem{workman} Workman, A. and others, Environmental Hazards and Behavior Change: User Perspectives on the Usability and Effectiveness of the AirRater Smartphone App, IJERPH, 2021.
+\bibitem{guidance} {Taiwan Ministry of Environment}, Air Quality Index and Health Effects and Activity Recommendations, Official monitoring network; exact page and revision to be verified.
+\bibitem{moenv} {Taiwan Ministry of Environment}, Air Quality Index Open Data API, Dataset aqx\_p\_432.
+\bibitem{cwa} {Central Weather Administration}, Township Weather Forecast: Taichung City, Dataset F-D0047-075.
+\end{thebibliography}

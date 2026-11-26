@@ -1,0 +1,64 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,booktabs,graphicx,url,cite}
+\title{AirWise: A Rule-Grounded AI Agent for Personalized Air Quality and Health Recommendations}
+\author{\IEEEauthorblockN{Team 15: Guan-Ting Yeh, Yong-Shuo Chen, Jia-Yan Chang, Jia-Cheng Chang}\\\IEEEauthorblockA{AIoT Course, Taiwan}}
+\begin{document}
+\maketitle
+\begin{abstract}
+Air quality indices communicate pollution levels but do not directly answer whether a particular outdoor activity is advisable for a specific person at a future time. We propose AirWise, a domain AI agent integrating Taiwanese air quality observations, weather forecasts, short-term AQI prediction, and official activity guidance. A large language model (LLM) parses user intent and explains decisions, while a deterministic rule engine determines recommendations. Model Context Protocol (MCP) provides a proposed interface for data, forecasting, and knowledge tools. The system attaches station, timestamp, prediction interval, rule identifier, and document provenance to its advice. We describe an evaluation protocol using historical observations from Taichung, 50 scenario questions, and a preliminary user survey. This paper is a design-stage draft; empirical results remain pending.
+\end{abstract}
+\begin{IEEEkeywords}air quality, AI agent, MCP, AQI forecasting, rule-based reasoning, retrieval-augmented generation\end{IEEEkeywords}
+\section{Introduction}
+Air pollution is a major environmental health concern \cite{hei}. Although monitoring services expose current AQI, users must interpret the numbers in the context of their susceptibility, activity intensity, duration, and planned time. For example, a parent planning a morning run with a child with asthma needs more than a current station reading. AirWise addresses this decision gap by separating language understanding from numerical prediction and guideline-based decisions.
+
+The proposed contributions are (1) an integrated agent for observation, forecasting and localized guidance, (2) a reusable structured rule base, (3) an evidence-bearing response contract, and (4) a planned comparative evaluation using Taiwanese scenarios. MCP is an interface design extension to the original tool-calling proposal, rather than an experimentally validated contribution.
+\section{Related Work}
+Gao et al. explore an instructor-worker LLM architecture for air quality analysis \cite{gao}. Pan and Nipu describe an MCP-based monitoring interface \cite{pan}. These approaches motivate tool-grounded interaction. Taiwan-focused forecasting work investigates attention-based PM2.5 models \cite{kow,chuang}. AirWise instead targets the integration of forecast information and personalized activity guidance. Research on active travel highlights the trade-off between physical activity benefits and pollution exposure \cite{tainio}; user studies of AirRater motivate actionable communication \cite{workman}. Official Taiwanese AQI guidance is the normative source for the proposed rule engine \cite{guidance}. We do not claim that this combination is unprecedented without a systematic literature review.
+\section{Proposed System}
+\begin{figure}[t]
+\centering
+\setlength{\fboxsep}{5pt}
+\fbox{\begin{minipage}{0.90\columnwidth}\centering
+User / application $\rightarrow$ Query and profile\\[3pt]
+$\downarrow$\\ Planner agent (LLM)\\[3pt]
+$\downarrow$ MCP tool interface\\[3pt]
+Data acquisition $\rightarrow$ Analytics engine\\
+Domain knowledge (YAML rules + RAG)\\[3pt]
+$\downarrow$\\ Decision and recommendation\\
+$\downarrow$\\ Output, evidence and interaction
+\end{minipage}}
+\caption{Proposed eight-module architecture with an MCP tool boundary.}\label{fig:arch}
+\end{figure}
+\subsection{Input and data acquisition}
+The planner extracts location, target time window, population group, activity, intensity and duration from a query and profile. Missing required information triggers clarification. The data layer selects a nearby national monitoring station and retrieves current AQI from the Ministry of Environment dataset aqx\_p\_432 \cite{moenv}, recent hourly history (72 hours), and township weather forecasts from the Central Weather Administration \cite{cwa}. SQLite is proposed for local caching. Missing or stale observations trigger at most two alternative-station attempts; if none is valid, the agent returns an official information link without inventing a reading. Station distance and observation time are disclosed because a station is not a personal exposure sensor.
+\subsection{Forecasting and uncertainty}
+For horizons $h\in\{1,6,12,24\}$ hours, let $y_{t+h}$ denote observed AQI. Persistence predicts $\hat y_{t+h}=y_t$; a daily baseline uses $y_{t+h-24}$. XGBoost is the primary learned model and LSTM is an optional comparison. Candidate features include lagged AQI, pollutant measurements, calendar variables and available weather features. Only information available at forecast issuance may enter evaluation. If archived weather forecasts are unavailable, an observation-only experiment must be reported separately from operational weather-assisted forecasting.
+
+The proposed forecast returns a point estimate and an interval $[l_h,u_h]$. A validation-residual quantile method is a candidate implementation; interval coverage must be measured on held-out data. Let $c(y)$ map AQI to its official category. For sensitive users, the decision category is
+\begin{equation}
+c^*=\max(c(\hat y),c(u_h)),
+\end{equation}
+when a valid interval exists; otherwise uncertainty is disclosed and unsupported assurances are withheld. For current observations, no prediction is needed.
+\subsection{Rule-grounded decision and explanation}
+The rule engine maps category, population group and activity intensity to a recommendation. Duration is retained as context; any duration-specific rule requires a documented source. The six AQI categories are shown in Table~\ref{tab:aqi}. The YAML rule base must preserve official guidance and distinguish any project-specific conservative policy from official text. The decision layer proposes lower intensity, indoor activity or better-supported time slots within the next 12 hours where forecasts are available. Retrieval-augmented generation (RAG) retrieves up to three relevant guideline passages. The LLM explains the structured recommendation and evidence but may not override the decision or fabricate values. Failed evidence checks trigger a deterministic response template.
+\begin{table}[t]\centering\caption{Taiwan AQI categories (rule index)}\label{tab:aqi}
+\begin{tabular}{ll}\toprule AQI & Category\\\midrule 0--50 & Good\\51--100 & Moderate\\101--150 & Unhealthy for sensitive groups\\151--200 & Unhealthy\\201--300 & Very unhealthy\\301--500 & Hazardous\\\bottomrule\end{tabular}\end{table}
+\subsection{MCP interface}
+The proposed MCP server exposes typed tools for station observations, weather, history, forecasting, rule lookup and document retrieval. The planner is an MCP client; the application retains control of the final decision and evidence validation. Tool outputs include status and provenance. Untrusted retrieved text is treated as data rather than instructions. OpenSpec records requirements and acceptance scenarios for these interfaces; it is a development artifact, not a runtime dependency.
+\section{Evaluation Protocol}
+\subsection{E1: Forecast accuracy}
+Hourly records from Taichung stations (e.g., Xitun, Zhongming and Dali) for 2023--2025 are proposed. Train on 2023--2024, reserving a chronological validation subset, and test on 2025. Compare persistence, daily baseline and XGBoost, with LSTM if feasible. Report per-horizon MAE, RMSE, category accuracy and macro-F1. For $n$ valid targets,
+\begin{align} \mathrm{MAE}&=n^{-1}\sum_i |y_i-\hat y_i|,\\ \mathrm{RMSE}&=\sqrt{n^{-1}\sum_i(y_i-\hat y_i)^2}.\end{align}
+Report interval coverage and missing-data handling. The hypothesis is that learned forecasting improves longer horizons, particularly six hours and beyond.
+\subsection{E2: Recommendation quality}
+Construct 50 Taiwanese scenarios spanning group, activity, time and AQI category, including 10 missing-information or service-failure cases. Compare a plain LLM, an LLM with live data, and full AirWise using matched scenario evidence and a fixed model configuration. Two team members independently label responses against official guidance, report Cohen's $\kappa$, and resolve disagreements. Metrics include guideline agreement, response-level unsupported-claim rate, citation correctness and clarification correctness on applicable cases. Ablate forecasting, rules, RAG and citation checking separately. Report denominators and failure cases; no performance claims are made before evaluation.
+\subsection{E3: Preliminary user study}
+Recruit at least 20 respondents for five paired scenarios comparing AirWise responses with official app screenshots. Randomize A/B positions and collect preference, decision confidence and clarity on five-point scales. Participation should be voluntary and avoid unnecessary health identifiers. Convenience sampling and screenshot-based interaction limit generalizability; results are descriptive rather than claims of statistical significance.
+\begin{table}[t]\centering\caption{Planned experiments; results pending}\begin{tabular}{lll}\toprule Study & Sample & Primary outcome\\\midrule E1 & 2025 hourly data & MAE / macro-F1\\E2 & 50 scenarios & Guideline agreement\\E3 & $\geq20$ respondents & Preference / confidence\\\bottomrule\end{tabular}\end{table}
+\section{Limitations and Safety}
+Station-level AQI cannot establish individual safety or diagnose illness. Forecasts may be inaccurate during abrupt pollution events, and official rules require versioning and coverage checks. The first version excludes uncalibrated low-cost sensors. The system should avoid medical guarantees, expose uncertainty, and direct users to official guidance when evidence is insufficient. Future work includes calibrated micro-sensors and interactive user studies.
+\section{Conclusion}
+AirWise proposes a separation of LLM interaction, predictive analytics and guideline-grounded decision making for personalized air quality advice. MCP and OpenSpec make the proposed interfaces and acceptance criteria explicit. The next step is implementation and execution of the three evaluation studies; effectiveness remains an open empirical question.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
